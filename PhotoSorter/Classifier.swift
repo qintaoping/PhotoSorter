@@ -30,8 +30,8 @@ private final class ImageAnalyzer: @unchecked Sendable {
 
     func analyze(data: Data, needFace: Bool, needOCR: Bool) -> ImageFeatures {
         guard let image = UIImage(data: data, scale: 1.0),
-              let cgImage = image.cgImage,
-              let ciImage = CIImage(cgImage: cgImage) else { return ImageFeatures() }
+              let cgImage = image.cgImage else { return ImageFeatures() }
+        let ciImage = CIImage(cgImage: cgImage)
 
         var features = ImageFeatures()
         features.sharpness = laplacianVariance(ciImage)

@@ -106,7 +106,7 @@ struct RuleEditorView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 TextEditor(text: $importText)
-                    .font(.caption.monospacedSystemFont(ofSize: 12, weight: .regular))
+                    .font(.system(size: 12, design: .monospaced))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3)))
                 if let importError {
                     Text(importError).font(.caption).foregroundStyle(.red)
