@@ -167,11 +167,11 @@ struct CategoryRuleStore: Codable {
         keywords[rule.rawValue] ?? rule.defaultKeywords
     }
 
-    func setKeywords(_ words: [String], for rule: SortRule) {
+    mutating func setKeywords(_ words: [String], for rule: SortRule) {
         keywords[rule.rawValue] = words
     }
 
-    func reset() {
+    mutating func reset() {
         keywords = SortRule.allCases.reduce(into: [:]) { result, rule in
             result[rule.rawValue] = rule.defaultKeywords
         }

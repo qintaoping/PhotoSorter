@@ -12,58 +12,10 @@ struct RuleEditorView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Text("这里的关键词与资料库《相册自动分类规则 v2.0》保持一致。改完后重新分析即生效，已整理过的照片不会重复处理。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("类别与关键词") {
-                    ForEach(SortRule.allCases) { rule in
-                        if rule != .screenshot && rule != .duplicate {
-                            NavigationLink {
-                                KeywordEditView(rule: rule, ruleStore: $ruleStore)
-                            } label: {
-                                HStack {
-                                    Image(systemName: rule.symbol)
-                                        .foregroundStyle(.blue)
-                                        .frame(width: 24)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("\(rule.priority + 1). \(rule.title)")
-                                            .font(.subheadline.weight(.semibold))
-                                        Text(ruleStore.keywords(for: rule).joined(separator: "、"))
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(1)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Section("规则同步") {
-                    ShareLink(item: ruleStore.exportJSON(), subject: Text("相册整理师分类规则 v2.0")) {
-                        Label("导出规则 JSON", systemImage: "square.and.arrow.up")
-                    }
-                    Button {
-                        importText = ""
-                        showingImport = true
-                    } label: {
-                        Label("粘贴导入规则 JSON", systemImage: "square.and.arrow.down")
-                    }
-                    Button(role: .destructive) {
-                        showingResetConfirm = true
-                    } label: {
-                        Label("恢复默认关键词", systemImage: "arrow.counterclockwise")
-                    }
-                }
-
-                Section("规则文档") {
-                    Link("打开资料库《相册自动分类规则（v2.0）》",
-                         destination: URL(string: "https://www.workbuddy.cn/space/d/NnKHSWZ1DJTI6eT4XlIR7X")!)
-                        .font(.subheadline)
-                }
+                introSection
+                categorySection
+                syncSection
+                documentSection
             }
             .navigationTitle("分类规则")
             .navigationBarTitleDisplayMode(.inline)
@@ -73,44 +25,111 @@ struct RuleEditorView: View {
                 }
             }
             .sheet(isPresented: $showingImport) {
-                NavigationStack {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("粘贴从资料库文档或导出功能得到的 JSON：")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        TextEditor(text: $importText)
-                            .font(.caption.monospacedSystemFont(ofSize: 12, weight: .regular))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3)))
-                        if let importError {
-                            Text(importError).font(.caption).foregroundStyle(.red)
-                        }
-                    }
-                    .padding()
-                    .navigationTitle("导入规则")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("取消") { showingImport = false }
-                        }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("导入") {
-                                if let imported = CategoryRuleStore.importJSON(importText) {
-                                    ruleStore = imported
-                                    ruleStore.save()
-                                    showingImport = false
-                                } else {
-                                    importError = "JSON 格式不正确，请检查后重试。"
-                                }
-                            }
-                        }
-                    }
-                }
+                importSheet
             }
             .alert("恢复默认关键词？", isPresented: $showingResetConfirm) {
                 Button("取消", role: .cancel) {}
                 Button("恢复", role: .destructive) { ruleStore.reset() }
             } message: {
                 Text("将把 11 个类别的关键词恢复为规则文档 v2.0 的默认配置。")
+            }
+        }
+    }
+
+    private var introSection: some View {
+        Section {
+            Text("这里的关键词与资料库《相册自动分类规则 v2.0》保持一致。改完后重新分析即生效，已整理过的照片不会重复处理。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var categorySection: some View {
+        Section("类别与关键词") {
+            ForEach(SortRule.allCases.filter { $0 != .screenshot && $0 != .duplicate }) { rule in
+                NavigationLink {
+                    KeywordEditView(rule: rule, ruleStore: $ruleStore)
+                } label: {
+                    categoryRow(rule: rule)
+                }
+            }
+        }
+    }
+
+    private func categoryRow(rule: SortRule) -> some View {
+        HStack {
+            Image(systemName: rule.symbol)
+                .foregroundStyle(.blue)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(rule.priority + 1). \(rule.title)")
+                    .font(.subheadline.weight(.semibold))
+                Text(ruleStore.keywords(for: rule).joined(separator: "、"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private var syncSection: some View {
+        Section("规则同步") {
+            ShareLink(item: ruleStore.exportJSON(), subject: Text("相册整理师分类规则 v2.0")) {
+                Label("导出规则 JSON", systemImage: "square.and.arrow.up")
+            }
+            Button {
+                importText = ""
+                showingImport = true
+            } label: {
+                Label("粘贴导入规则 JSON", systemImage: "square.and.arrow.down")
+            }
+            Button(role: .destructive) {
+                showingResetConfirm = true
+            } label: {
+                Label("恢复默认关键词", systemImage: "arrow.counterclockwise")
+            }
+        }
+    }
+
+    private var documentSection: some View {
+        Section("规则文档") {
+            Link("打开资料库《相册自动分类规则（v2.0）》",
+                 destination: URL(string: "https://www.workbuddy.cn/space/d/NnKHSWZ1DJTI6eT4XlIR7X")!)
+                .font(.subheadline)
+        }
+    }
+
+    private var importSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("粘贴从资料库文档或导出功能得到的 JSON：")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                TextEditor(text: $importText)
+                    .font(.caption.monospacedSystemFont(ofSize: 12, weight: .regular))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3)))
+                if let importError {
+                    Text(importError).font(.caption).foregroundStyle(.red)
+                }
+            }
+            .padding()
+            .navigationTitle("导入规则")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { showingImport = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("导入") {
+                        if let imported = CategoryRuleStore.importJSON(importText) {
+                            ruleStore = imported
+                            ruleStore.save()
+                            showingImport = false
+                        } else {
+                            importError = "JSON 格式不正确，请检查后重试。"
+                        }
+                    }
+                }
             }
         }
     }

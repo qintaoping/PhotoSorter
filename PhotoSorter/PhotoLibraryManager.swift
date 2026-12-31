@@ -70,7 +70,7 @@ final class PhotoLibraryManager: ObservableObject {
         options.deliveryMode = .fastFormat
         options.isNetworkAccessAllowed = false
         options.resizeMode = .fast
-        options.synchronous = false
+        options.isSynchronous = false
 
         return await withCheckedContinuation { continuation in
             imageManager.requestImageDataAndOrientation(
