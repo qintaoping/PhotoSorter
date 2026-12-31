@@ -1,0 +1,45 @@
+name: 云端编译未签名 IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'PhotoSorter/**'
+      - 'PhotoSorter.xcodeproj/**'
+      - '.github/workflows/build-unsigned-ipa.yml'
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 查看 Xcode 版本
+        run: xcodebuild -version
+
+      - name: 编译真机包（不签名）
+        run: |
+          xcodebuild -project PhotoSorter.xcodeproj \
+            -scheme PhotoSorter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: 打包为未签名 IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/PhotoSorter.app build/Payload/
+          cd build
+          zip -qry PhotoSorter-unsigned.ipa Payload
+
+      - name: 上传 IPA 制品
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhotoSorter-unsigned-ipa
+          path: build/PhotoSorter-unsigned.ipa
+          retention-days: 7
